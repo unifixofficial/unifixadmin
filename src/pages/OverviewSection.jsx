@@ -1,4 +1,5 @@
 import { ChevronRight, CreditCard, Trash2, ShieldAlert, Zap, Droplets, Hammer, Sparkles, Monitor, Shield, Bath, FileText } from 'lucide-react'
+import AnalyticsSection from './AnalyticsSection'
 import { CATEGORY } from '../constants'
 import {formatDateShort} from '../utils/dateUtils'
 import { StatusBadge, SectionHeader } from '../components/SharedComponents'
@@ -59,7 +60,10 @@ export default function OverviewSection({ stats, cs, complaints, onNavigate, loa
           )}
         </div>
       )}
-      <div className="bg-white rounded-[16px] border border-[#f0f0f0] overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.04)]">
+     <div className="mt-[24px]">
+        <AnalyticsSection complaints={complaints} loading={loading} />
+      </div>
+      <div className="bg-white rounded-[16px] border border-[#f0f0f0] overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.04)] mt-[24px]">
         <div className="flex justify-between items-center p-[16px_22px] border-b border-[#f5f5f5]">
           <span className="text-[14px] font-bold text-[#0f172a]">Recent Activity</span>
           <button className="bg-none border-none text-[#16a34a] text-[13px] font-bold cursor-pointer flex items-center gap-[4px] transition-[gap] duration-150 hover:gap-[7px]" onClick={() => onNavigate('complaints')}>View All <ChevronRight size={14} /></button>
@@ -92,6 +96,6 @@ export default function OverviewSection({ stats, cs, complaints, onNavigate, loa
           </table>
         </div>
       </div>
-    </div>
+</div>
   )
 }
