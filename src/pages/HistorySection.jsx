@@ -43,8 +43,8 @@ export default function HistorySection({ allComplaints, loading }) {
 
   const completedComplaints = allComplaints.filter(c => c.status === 'completed' && c.flagged === true)
   const flaggedActive = allComplaints.filter(c => c.flagged === true && !c.flagResolved && c.status !== 'completed')
-  const flaggedResolved = allComplaints.filter(c => c.flagged === true && c.flagResolved === true)
-  const allFlagged = [...flaggedActive, ...flaggedResolved]
+const flaggedResolved = allComplaints.filter(c => c.flagged === true && c.flagResolved === true && c.status !== 'completed')
+const allFlagged = [...flaggedActive, ...flaggedResolved]
 
   const tabs = [
     { key: 'flagged', label: 'Flagged', count: allFlagged.length },

@@ -1,16 +1,15 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { adminAPI } from '../services/api'
 import logo from '../icon.png'
 import {
-  LayoutDashboard, ClipboardList, Wrench, Users, Search, CreditCard,
-  Trash2, ShieldAlert, LogOut, RefreshCw, AlertCircle, Menu, Clock,
+  LayoutDashboard, ClipboardList, Wrench, Users,
+  CreditCard, Trash2, ShieldAlert, LogOut, RefreshCw, AlertCircle, Menu, Clock,
 } from 'lucide-react'
 import OverviewSection from './OverviewSection'
 import { ComplaintsSection } from './ComplaintsSection'
 import MaintenanceSection from './MaintenanceSection'
 import StaffUsersSection from './StaffUsersSection'
-import LostFoundSection from './LostFoundSection'
 import IdCardsSection from './IdCardsSection'
 import DeletionsSection from './DeletionsSection'
 import SecuritySection from './SecuritySection'
@@ -19,22 +18,20 @@ import FlaggedSection from './FlaggedSection'
 
 export default function Dashboard() {
   const navigate = useNavigate()
+  const cooldownRef = useRef(false)
   const [section, setSection] = useState('overview')
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [staff, setStaff] = useState([])
   const [complaints, setComplaints] = useState([])
   const [users, setUsers] = useState([])
-const [lostFoundItems, setLostFoundItems] = useState([])
-  const [lostReports, setLostReports] = useState([])
- 
   const [stats, setStats] = useState({ pending: 0, approved: 0, rejected: 0, total: 0, students: 0, teachers: 0, complaints: {}, pendingIdCardRequests: 0, pendingDeletionRequests: 0, openSecurityIssues: 0 })
   const [staffTab, setStaffTab] = useState('pending')
   const [complaintTab, setComplaintTab] = useState('all')
   const [userTab, setUserTab] = useState('student')
- const [lfTab, setLfTab] = useState('found_items')
   const [loading, setLoading] = useState(true)
-  const [lfLoading, setLfLoading] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
+  const [cooldownSeconds, setCooldownSeconds] = useState(0)
+  const refreshCooldown = cooldownSeconds > 0
   const [activeComplaint, setActiveComplaint] = useState(null)
   const [error, setError] = useState('')
   const [idCardRequests, setIdCardRequests] = useState([])
@@ -57,94 +54,86 @@ const [lostFoundItems, setLostFoundItems] = useState([])
     return () => { document.body.style.overflow = '' }
   }, [sidebarOpen])
 
-const fetchAll = useCallback(async () => {
-  setLoading(true); setError('')
-  try {
-    const [staffRes, statsRes, complaintsRes, usersRes] = await Promise.all([
-      adminAPI.getAllStaff(), adminAPI.getStats(),
-      adminAPI.getAllComplaints(), adminAPI.getAllUsers(),
-    ])
-    setStaff(staffRes.data.staff ?? [])
-    setStats(statsRes.data.stats ?? {})
-    setComplaints(complaintsRes.data.complaints ?? [])
-    setUsers(usersRes.data.users ?? [])
-  } catch (err) {
-    if (err.response?.status === 401) { localStorage.removeItem('unifix_admin_token'); navigate('/login') }
-    else setError('Failed to load dashboard data.')
-  } finally { setLoading(false) }
-}, [navigate]);
+  const fetchAll = useCallback(async () => {
+    setLoading(true); setError('')
+    try {
+      const [staffRes, statsRes, complaintsRes, usersRes] = await Promise.all([
+        adminAPI.getAllStaff(),
+        adminAPI.getStats(),
+        adminAPI.getAllComplaints(),
+        adminAPI.getAllUsers(),
+      ])
+      setStaff(staffRes.data.staff ?? [])
+      setStats(statsRes.data.stats ?? {})
+      setComplaints(complaintsRes.data.complaints ?? [])
+      setUsers(usersRes.data.users ?? [])
+    } catch (err) {
+      if (err.response?.status === 401) { localStorage.removeItem('unifix_admin_token'); navigate('/login') }
+      else setError('Failed to load dashboard data.')
+    } finally { setLoading(false) }
+  }, [navigate])
 
-const fetchLostFound = useCallback(async () => {
-  setLfLoading(true)
-  try {
-    const [lfRes, lrRes] = await Promise.all([
-      adminAPI.getAllLostFound(),
-      adminAPI.getAllLostReports(),
-    ])
-    setLostFoundItems(lfRes.data.items ?? [])
-    setLostReports(lrRes.data.reports ?? [])
-  } catch {
-    //Catch block
-  } finally { setLfLoading(false) }
-}, []);
-const fetchIdCardRequests = useCallback(async () => { try { const r = await adminAPI.getIdCardRequests(); setIdCardRequests(r.data.requests ?? []) } catch {
-    //Catch block
- } }, []);
-const fetchDeletionRequests = useCallback(async () => { try { const r = await adminAPI.getDeletionRequests(); setDeletionRequests(r.data ?? { staffRequests: [], userDeletions: [] }) } catch {
-    //Catch block
- } }, []);
- const fetchSecurityIssues = useCallback(async () => { try { const r = await adminAPI.getSecurityIssues(); setSecurityIssues(r.data.issues ?? []) } catch {
-    //Catch block
-  } }, []);
-const handleRefresh = useCallback(async () => {
+  const fetchIdCardRequests = useCallback(async () => {
+    try { const r = await adminAPI.getIdCardRequests(); setIdCardRequests(r.data.requests ?? []) } catch {
+      //Catch block
+    }
+  }, [])
+
+  const fetchDeletionRequests = useCallback(async () => {
+    try { const r = await adminAPI.getDeletionRequests(); setDeletionRequests(r.data ?? { staffRequests: [], userDeletions: [] }) } catch {
+      //Catch block
+    }
+  }, [])
+
+  const fetchSecurityIssues = useCallback(async () => {
+    try { const r = await adminAPI.getSecurityIssues(); setSecurityIssues(r.data.issues ?? []) } catch { 
+      //Catch block
+    }
+  }, [])
+
+  const handleRefresh = useCallback(async () => {
     setRefreshing(true)
     await fetchAll()
-    if (section === 'lostfound') await fetchLostFound()
     if (section === 'idcards') await fetchIdCardRequests()
     if (section === 'deletions') await fetchDeletionRequests()
     if (section === 'security') await fetchSecurityIssues()
     setRefreshing(false)
-  }, [section, fetchAll, fetchLostFound, fetchIdCardRequests, fetchDeletionRequests, fetchSecurityIssues])
+  }, [section, fetchAll, fetchIdCardRequests, fetchDeletionRequests, fetchSecurityIssues])
 
-useEffect(() => {
-  const loadData = async () => {
-    await fetchAll();
-  };
-  loadData();
-}, [fetchAll]);
+  async function handleRefreshWithInvalidate() {
+    if (cooldownRef.current) return
+    cooldownRef.current = true
+    setCooldownSeconds(30)
+    await handleRefresh()
+    const interval = setInterval(() => {
+      setCooldownSeconds(prev => {
+        if (prev <= 1) {
+          clearInterval(interval)
+          cooldownRef.current = false
+          return 0
+        }
+        return prev - 1
+      })
+    }, 1000)
+  }
 
-useEffect(() => {
-  const loadSectionData = async () => {
-    if (section === 'lostfound') await fetchLostFound();
-    if (section === 'idcards') await fetchIdCardRequests();
-    if (section === 'deletions') await fetchDeletionRequests();
-    if (section === 'security') await fetchSecurityIssues();
-  };
-  loadSectionData();
-}, [section, fetchLostFound, fetchIdCardRequests, fetchDeletionRequests, fetchSecurityIssues]);
+  useEffect(() => {
+    fetchAll()
+  }, [fetchAll])
+
+  useEffect(() => {
+    if (section === 'idcards') fetchIdCardRequests()
+    if (section === 'deletions') fetchDeletionRequests()
+    if (section === 'security') fetchSecurityIssues()
+  }, [section, fetchIdCardRequests, fetchDeletionRequests, fetchSecurityIssues])
 
   const logout = useCallback(() => { localStorage.removeItem('unifix_admin_token'); navigate('/login') }, [navigate])
 
-const cs = stats.complaints ?? {}
+  const cs = stats.complaints ?? {}
   const visibleStaff = useMemo(() => staff.filter(m => m.verificationStatus === staffTab), [staff, staffTab])
   const visibleComplaints = useMemo(() => complaintTab === 'all' ? complaints : complaints.filter(c => c.status === complaintTab), [complaints, complaintTab])
   const visibleUsers = useMemo(() => users.filter(u => u.role === userTab), [users, userTab])
-const visibleLf = useMemo(() => {
-    if (lfTab === 'found_items') return lostFoundItems
-    if (lfTab === 'available') return lostFoundItems.filter(i => i.status === 'available')
-    if (lfTab === 'handed_over') return lostFoundItems.filter(i => i.status === 'handed_over')
-    if (lfTab === 'lost_reports') return lostReports
-    if (lfTab === 'lost_active') return lostReports.filter(i => i.status === 'active')
-    if (lfTab === 'lost_found') return lostReports.filter(i => i.status === 'found')
-    return lostFoundItems
-  }, [lostFoundItems, lostReports, lfTab])
-
-  const lfAvailable = useMemo(() => lostFoundItems.filter(i => i.status === 'available').length, [lostFoundItems])
-  const lfHandedOver = useMemo(() => lostFoundItems.filter(i => i.status === 'handed_over').length, [lostFoundItems])
-  const lrActive = useMemo(() => lostReports.filter(i => i.status === 'active').length, [lostReports])
-  const lrFound = useMemo(() => lostReports.filter(i => i.status === 'found').length, [lostReports])
-
- const flaggedCount = complaints.filter(c => c.flagged && !c.flagResolved && ['pending','assigned','in_progress'].includes(c.status)).length
+  const flaggedCount = complaints.filter(c => c.flagged && !c.flagResolved && ['pending', 'assigned', 'in_progress'].includes(c.status)).length
 
   const NAV_SECTIONS = [
     {
@@ -156,7 +145,6 @@ const visibleLf = useMemo(() => {
         { key: 'history', Icon: Clock, label: 'History' },
         { key: 'staff', Icon: Wrench, label: 'Maintenance', badge: stats.pending },
         { key: 'users', Icon: Users, label: 'Staff & Users' },
-        { key: 'lostfound', Icon: Search, label: 'Lost & Found' },
       ],
     },
     {
@@ -219,9 +207,15 @@ const visibleLf = useMemo(() => {
               <div className="text-[12px] text-[#94a3b8] mt-[1px]">UniFiX Admin</div>
             </div>
           </div>
-          <button className="flex items-center gap-[7px] bg-[#f8fafc] text-[#475569] border-[1.5px] border-[#e2e8f0] rounded-[9px] p-[7px_14px] text-[13px] font-semibold cursor-pointer transition-all duration-150 hover:bg-[#f0fdf4] hover:border-[#16a34a] hover:text-[#16a34a]" onClick={handleRefresh}>
+          <button
+            className={`flex items-center gap-[7px] border-[1.5px] rounded-[9px] p-[7px_14px] text-[13px] font-semibold transition-all duration-150 ${refreshCooldown ? 'bg-[#f1f5f9] text-[#94a3b8] border-[#e2e8f0] cursor-not-allowed' : 'bg-[#f8fafc] text-[#475569] border-[#e2e8f0] cursor-pointer hover:bg-[#f0fdf4] hover:border-[#16a34a] hover:text-[#16a34a]'}`}
+            onClick={handleRefreshWithInvalidate}
+            disabled={refreshCooldown}
+          >
             <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
-            <span className="hidden sm:inline">{refreshing ? 'Refreshing…' : 'Refresh'}</span>
+            <span className="hidden sm:inline">
+              {refreshing ? 'Refreshing…' : refreshCooldown ? `Wait ${cooldownSeconds}s…` : 'Refresh'}
+            </span>
           </button>
         </header>
 
@@ -231,10 +225,10 @@ const visibleLf = useMemo(() => {
           {section === 'complaints' && <ComplaintsSection allComplaints={complaints} visible={visibleComplaints} activeTab={complaintTab} onTabChange={setComplaintTab} cs={cs} loading={loading} focused={activeComplaint} setFocused={setActiveComplaint} />}
           {section === 'staff' && <MaintenanceSection items={visibleStaff} activeTab={staffTab} onTabChange={setStaffTab} stats={stats} loading={loading} navigate={navigate} />}
           {section === 'users' && <StaffUsersSection items={visibleUsers} activeTab={userTab} onTabChange={setUserTab} stats={stats} loading={loading} />}
-{section === 'lostfound' && <LostFoundSection items={visibleLf} allItems={lostFoundItems} lostReports={lostReports} activeTab={lfTab} onTabChange={setLfTab} available={lfAvailable} handedOver={lfHandedOver} lrActive={lrActive} lrFound={lrFound} loading={lfLoading} />}          {section === 'idcards' && <IdCardsSection requests={idCardRequests} loading={loading} onRefresh={fetchIdCardRequests} />}
+          {section === 'idcards' && <IdCardsSection requests={idCardRequests} loading={loading} onRefresh={fetchIdCardRequests} />}
           {section === 'deletions' && <DeletionsSection data={deletionRequests} loading={loading} onRefresh={fetchDeletionRequests} />}
           {section === 'security' && <SecuritySection issues={securityIssues} loading={loading} onRefresh={fetchSecurityIssues} />}
-          {section === 'flagged' && <FlaggedSection allComplaints={complaints} loading={loading} onRefresh={handleRefresh} />}
+          {section === 'flagged' && <FlaggedSection allComplaints={complaints} loading={loading} onRefresh={fetchAll} />}
           {section === 'history' && <HistorySection allComplaints={complaints} loading={loading} />}
         </main>
       </div>

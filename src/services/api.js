@@ -13,8 +13,8 @@ export const adminAPI = {
   login: (email, password) =>
     axios.post(`${BASE_URL}/admin/login`, { email, password }),
 
-  getAllStaff: () =>
-    axios.get(`${BASE_URL}/admin/all-staff?_=${Date.now()}`, { headers: authHeaders() }),
+ getAllStaff: (clientHash) =>
+    axios.get(`${BASE_URL}/admin/all-staff`, { headers: { ...authHeaders(), ...(clientHash ? { 'x-client-hash': clientHash } : {}) } }),
 
   getStaff: (uid) =>
     axios.get(`${BASE_URL}/admin/staff/${uid}`, { headers: authHeaders() }),
@@ -22,11 +22,11 @@ export const adminAPI = {
   getStats: () =>
     axios.get(`${BASE_URL}/admin/stats?_=${Date.now()}`, { headers: authHeaders() }),
 
-  getAllComplaints: () =>
-    axios.get(`${BASE_URL}/admin/all-complaints?_=${Date.now()}`, { headers: authHeaders() }),
+getAllComplaints: (clientHash) =>
+    axios.get(`${BASE_URL}/admin/all-complaints`, { headers: { ...authHeaders(), ...(clientHash ? { 'x-client-hash': clientHash } : {}) } }),
 
-  getAllUsers: () =>
-    axios.get(`${BASE_URL}/admin/all-users?_=${Date.now()}`, { headers: authHeaders() }),
+  getAllUsers: (clientHash) =>
+    axios.get(`${BASE_URL}/admin/all-users`, { headers: { ...authHeaders(), ...(clientHash ? { 'x-client-hash': clientHash } : {}) } }),
 
   getUserIdCard: (uid) =>
     axios.get(`${BASE_URL}/admin/user/${uid}/idcard`, { headers: authHeaders() }),
@@ -61,11 +61,29 @@ export const adminAPI = {
   resolveSecurityIssue: (issueId, resolution) =>
     axios.post(`${BASE_URL}/admin/resolve-security-issue`, { issueId, resolution }, { headers: authHeaders() }),
 
- getAllLostFound: () =>
-    axios.get(`${BASE_URL}/admin/all-lost-found?_=${Date.now()}`, { headers: authHeaders() }),
+getAllLostFound: (clientHash) =>
+    axios.get(`${BASE_URL}/admin/all-lost-found`, { headers: { ...authHeaders(), ...(clientHash ? { 'x-client-hash': clientHash } : {}) } }),
 
-  getAllLostReports: () =>
-    axios.get(`${BASE_URL}/admin/all-lost-reports?_=${Date.now()}`, { headers: authHeaders() }),
+getAllLostReports: (clientHash) =>
+    axios.get(`${BASE_URL}/admin/all-lost-reports`, { headers: { ...authHeaders(), ...(clientHash ? { 'x-client-hash': clientHash } : {}) } }),
+
+  // getComplaintsHash: () =>
+  //   axios.get(`${BASE_URL}/admin/complaints-hash`, { headers: authHeaders() }),
+
+  // getStaffHash: () =>
+  //   axios.get(`${BASE_URL}/admin/staff-hash`, { headers: authHeaders() }),
+
+  // getStatsHash: () =>
+  //   axios.get(`${BASE_URL}/admin/stats-hash`, { headers: authHeaders() }),
+
+  // getUsersHash: () =>
+  //   axios.get(`${BASE_URL}/admin/users-hash`, { headers: authHeaders() }),
+
+  // getLostFoundHash: () =>
+  //   axios.get(`${BASE_URL}/admin/lost-found-hash`, { headers: authHeaders() }),
+
+  // getLostReportsHash: () =>
+  //   axios.get(`${BASE_URL}/admin/lost-reports-hash`, { headers: authHeaders() }),
 
   iwillHandle: (complaintId) =>
     axios.post(`${BASE_URL}/admin/iwillhandle`, { complaintId }, { headers: authHeaders() }),
