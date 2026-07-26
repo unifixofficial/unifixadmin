@@ -85,6 +85,15 @@ getAllLostReports: (clientHash) =>
   // getLostReportsHash: () =>
   //   axios.get(`${BASE_URL}/admin/lost-reports-hash`, { headers: authHeaders() }),
 
+forgotPassword: (email) =>
+    axios.post(`${BASE_URL}/auth/forgot-password`, { email }),
+
+  validateResetOtp: (email, otp) =>
+    axios.post(`${BASE_URL}/auth/validate-reset-otp`, { email, otp }),
+
+  verifyResetOtp: (email, otp, newPassword) =>
+    axios.post(`${BASE_URL}/auth/verify-reset-otp`, { email, otp, newPassword }),
+
   iwillHandle: (complaintId) =>
     axios.post(`${BASE_URL}/admin/iwillhandle`, { complaintId }, { headers: authHeaders() }),
 
