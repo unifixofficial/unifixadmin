@@ -1,10 +1,10 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import { adminAPI } from '../services/api'
 import logo from '../icon.png'
 import {
   LayoutDashboard, ClipboardList, Wrench, Users,
-  CreditCard, Trash2, ShieldAlert, LogOut, RefreshCw, AlertCircle, Menu, Clock,
+  CreditCard, Trash2, ShieldAlert, LogOut, AlertCircle, Menu, Clock, Database, RefreshCw,
 } from 'lucide-react'
 import OverviewSection from './OverviewSection'
 import { ComplaintsSection } from './ComplaintsSection'
@@ -15,11 +15,11 @@ import DeletionsSection from './DeletionsSection'
 import SecuritySection from './SecuritySection'
 import HistorySection from './HistorySection'
 import FlaggedSection from './FlaggedSection'
+import MasterDataSection from './MasterDataSection'
 
 export default function Dashboard() {
-  const navigate = useNavigate()
-  const cooldownRef = useRef(false)
-  const [section, setSection] = useState('overview')
+const navigate = useNavigate()
+  const { section = 'overview' } = useParams()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [staff, setStaff] = useState([])
   const [complaints, setComplaints] = useState([])
@@ -29,21 +29,24 @@ export default function Dashboard() {
   const [complaintTab, setComplaintTab] = useState('all')
   const [userTab, setUserTab] = useState('student')
   const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
+const [refreshing, setRefreshing] = useState(false)
+
   const [cooldownSeconds, setCooldownSeconds] = useState(0)
   const refreshCooldown = cooldownSeconds > 0
   const [activeComplaint, setActiveComplaint] = useState(null)
   const [error, setError] = useState('')
   const [idCardRequests, setIdCardRequests] = useState([])
   const [deletionRequests, setDeletionRequests] = useState({ staffRequests: [], userDeletions: [] })
-  const [securityIssues, setSecurityIssues] = useState([])
+const [securityIssues, setSecurityIssues] = useState([])
+  const [masterData, setMasterData] = useState(null)
+  const [masterLoading, setMasterLoading] = useState(false)
 
   const closeSidebar = useCallback(() => setSidebarOpen(false), [])
 
-  const handleNavClick = useCallback((key) => {
-    setSection(key)
+const handleNavClick = useCallback((key) => {
+    navigate(`/${key}`)
     setSidebarOpen(false)
-  }, [])
+  }, [navigate])
 
   useEffect(() => {
     if (sidebarOpen) {
@@ -85,47 +88,45 @@ export default function Dashboard() {
     }
   }, [])
 
-  const fetchSecurityIssues = useCallback(async () => {
-    try { const r = await adminAPI.getSecurityIssues(); setSecurityIssues(r.data.issues ?? []) } catch { 
-      //Catch block
+const fetchSecurityIssues = useCallback(async () => {
+    try { const r = await adminAPI.getSecurityIssues(); setSecurityIssues(r.data.issues ?? []) } catch {
     }
   }, [])
 
-  const handleRefresh = useCallback(async () => {
-    setRefreshing(true)
-    await fetchAll()
-    if (section === 'idcards') await fetchIdCardRequests()
-    if (section === 'deletions') await fetchDeletionRequests()
-    if (section === 'security') await fetchSecurityIssues()
-    setRefreshing(false)
-  }, [section, fetchAll, fetchIdCardRequests, fetchDeletionRequests, fetchSecurityIssues])
+  const fetchMasterData = useCallback(async () => {
+    setMasterLoading(true)
+    try { const r = await adminAPI.getMasterDataAdmin(); setMasterData(r.data) } catch {}
+    finally { setMasterLoading(false) }
+  }, [])
 
-  async function handleRefreshWithInvalidate() {
-    if (cooldownRef.current) return
-    cooldownRef.current = true
-    setCooldownSeconds(30)
-    await handleRefresh()
-    const interval = setInterval(() => {
-      setCooldownSeconds(prev => {
-        if (prev <= 1) {
-          clearInterval(interval)
-          cooldownRef.current = false
-          return 0
-        }
-        return prev - 1
-      })
-    }, 1000)
-  }
+  const handleRefresh = useCallback(async () => {
+    if (refreshing) return
+    setRefreshing(true)
+    try {
+      if (section === 'overview') await fetchAll()
+      else if (section === 'complaints') { const r = await adminAPI.getAllComplaints(); setComplaints(r.data.complaints ?? []) }
+      else if (section === 'staff') { const r = await adminAPI.getAllStaff(); setStaff(r.data.staff ?? []) }
+      else if (section === 'users') { const r = await adminAPI.getAllUsers(); setUsers(r.data.users ?? []) }
+      else if (section === 'idcards') await fetchIdCardRequests()
+      else if (section === 'deletions') await fetchDeletionRequests()
+      else if (section === 'security') await fetchSecurityIssues()
+      else if (section === 'flagged') await fetchAll()
+else if (section === 'history') { const r = await adminAPI.getAllComplaints(); setComplaints(r.data.complaints ?? []) }
+      else if (section === 'master') await fetchMasterData()
+    } catch {}
+    finally { setRefreshing(false) }
+  }, [refreshing, section, fetchAll, fetchIdCardRequests, fetchDeletionRequests, fetchSecurityIssues])
 
   useEffect(() => {
     fetchAll()
   }, [fetchAll])
 
-  useEffect(() => {
+useEffect(() => {
     if (section === 'idcards') fetchIdCardRequests()
     if (section === 'deletions') fetchDeletionRequests()
     if (section === 'security') fetchSecurityIssues()
-  }, [section, fetchIdCardRequests, fetchDeletionRequests, fetchSecurityIssues])
+    if (section === 'master') fetchMasterData()
+  }, [section, fetchIdCardRequests, fetchDeletionRequests, fetchSecurityIssues, fetchMasterData])
 
   const logout = useCallback(() => { localStorage.removeItem('unifix_admin_token'); navigate('/login') }, [navigate])
 
@@ -147,12 +148,18 @@ export default function Dashboard() {
         { key: 'users', Icon: Users, label: 'Staff & Users' },
       ],
     },
-    {
+{
       label: 'Admin Actions',
       items: [
         { key: 'idcards', Icon: CreditCard, label: 'ID Cards', badge: stats.pendingIdCardRequests },
         { key: 'deletions', Icon: Trash2, label: 'Deletions', badge: stats.pendingDeletionRequests },
         { key: 'security', Icon: ShieldAlert, label: 'Security', badge: stats.openSecurityIssues },
+      ],
+    },
+    {
+      label: 'Configuration',
+      items: [
+        { key: 'master', Icon: Database, label: 'Master Data' },
       ],
     },
   ]
@@ -206,22 +213,22 @@ export default function Dashboard() {
               <div className="text-[14px] font-bold text-[#0f172a] tracking-[-0.2px]">{sectionLabel}</div>
               <div className="text-[12px] text-[#94a3b8] mt-[1px]">UniFiX Admin</div>
             </div>
-          </div>
-          <button
-            className={`flex items-center gap-[7px] border-[1.5px] rounded-[9px] p-[7px_14px] text-[13px] font-semibold transition-all duration-150 ${refreshCooldown ? 'bg-[#f1f5f9] text-[#94a3b8] border-[#e2e8f0] cursor-not-allowed' : 'bg-[#f8fafc] text-[#475569] border-[#e2e8f0] cursor-pointer hover:bg-[#f0fdf4] hover:border-[#16a34a] hover:text-[#16a34a]'}`}
-            onClick={handleRefreshWithInvalidate}
-            disabled={refreshCooldown}
-          >
-            <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
-            <span className="hidden sm:inline">
-              {refreshing ? 'Refreshing…' : refreshCooldown ? `Wait ${cooldownSeconds}s…` : 'Refresh'}
-            </span>
-          </button>
+         </div>
+    {(
+            <button
+              onClick={handleRefresh}
+              disabled={refreshing}
+              className="flex items-center gap-[7px] border-[1.5px] rounded-[9px] p-[7px_14px] text-[13px] font-semibold transition-all duration-150 bg-[#f8fafc] text-[#475569] border-[#e2e8f0] cursor-pointer hover:bg-[#f0fdf4] hover:border-[#16a34a] hover:text-[#16a34a] disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
+              <span className="hidden sm:inline">{refreshing ? 'Refreshing…' : 'Refresh'}</span>
+            </button>
+          )}
         </header>
 
         <main className="flex-1 p-[28px] overflow-auto md:p-[28px] sm:p-[16px]">
           {error && <div className="flex items-center gap-[10px] bg-[#fef2f2] text-[#dc2626] border border-[#fecaca] rounded-[10px] p-[12px_16px] text-[13px] font-semibold mb-[20px]"><AlertCircle size={16} /> {error}</div>}
-          {section === 'overview' && <OverviewSection stats={stats} cs={cs} complaints={complaints} onNavigate={setSection} loading={loading} />}
+       {section === 'overview' && <OverviewSection stats={stats} cs={cs} complaints={complaints} onNavigate={(key) => navigate(`/${key}`)} loading={loading} />}
           {section === 'complaints' && <ComplaintsSection allComplaints={complaints} visible={visibleComplaints} activeTab={complaintTab} onTabChange={setComplaintTab} cs={cs} loading={loading} focused={activeComplaint} setFocused={setActiveComplaint} />}
           {section === 'staff' && <MaintenanceSection items={visibleStaff} activeTab={staffTab} onTabChange={setStaffTab} stats={stats} loading={loading} navigate={navigate} />}
           {section === 'users' && <StaffUsersSection items={visibleUsers} activeTab={userTab} onTabChange={setUserTab} stats={stats} loading={loading} />}
@@ -229,7 +236,8 @@ export default function Dashboard() {
           {section === 'deletions' && <DeletionsSection data={deletionRequests} loading={loading} onRefresh={fetchDeletionRequests} />}
           {section === 'security' && <SecuritySection issues={securityIssues} loading={loading} onRefresh={fetchSecurityIssues} />}
           {section === 'flagged' && <FlaggedSection allComplaints={complaints} loading={loading} onRefresh={fetchAll} />}
-          {section === 'history' && <HistorySection allComplaints={complaints} loading={loading} />}
+        {section === 'history' && <HistorySection allComplaints={complaints} loading={loading} />}
+   {section === 'master' && <MasterDataSection data={masterData} loading={masterLoading} onRefresh={fetchMasterData} />}
         </main>
       </div>
     </div>
