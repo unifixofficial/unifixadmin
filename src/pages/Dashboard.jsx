@@ -22,6 +22,7 @@ import FlaggedSection from './FlaggedSection'
 import MasterDataSection from './MasterDataSection'
 import AnalyticsSection from './AnalyticsSection'
 import LostFoundSection from './LostFoundSection'
+import ComplaintAvailabilitySection from './ComplaintAvailabilitySection'
 
 export default function Dashboard() {
   const navigate = useNavigate()
@@ -205,8 +206,8 @@ export default function Dashboard() {
     {
       label: 'Management',
       items: [
-        { key: 'staff', Icon: Wrench, label: 'Maintenance', badge: stats.pending },
-        { key: 'users', Icon: Users, label: 'Staff & Users' },
+        { key: 'staff', Icon: Wrench, label: 'Maintenance Staff', badge: stats.pending },
+        { key: 'users', Icon: Users, label: 'Students & Teachers' },
         { key: 'lostfound', Icon: Package, label: 'Lost & Found' },
       ],
     },
@@ -218,10 +219,11 @@ export default function Dashboard() {
         { key: 'security', Icon: ShieldAlert, label: 'Security', badge: stats.openSecurityIssues },
       ],
     },
-    {
+{
       label: 'Configuration',
       items: [
         { key: 'master', Icon: Database, label: 'Master Data' },
+        { key: 'availability', Icon: Clock, label: 'Complaint Hours' },
       ],
     },
   ]
@@ -402,7 +404,8 @@ export default function Dashboard() {
           {section === 'flagged' && <FlaggedSection allComplaints={complaints} loading={loading} onRefresh={fetchAll} />}
           {section === 'history' && <HistorySection allComplaints={complaints} loading={loading} />}
           {section === 'analytics' && <AnalyticsSection complaints={complaints} loading={loading} />}
-          {section === 'master' && <MasterDataSection data={masterData} loading={masterLoading} onRefresh={fetchMasterData} />}
+     {section === 'master' && <MasterDataSection data={masterData} loading={masterLoading} onRefresh={fetchMasterData} />}
+          {section === 'availability' && <ComplaintAvailabilitySection />}
           {section === 'lostfound' && (
             <LostFoundSection
               items={visibleLF}

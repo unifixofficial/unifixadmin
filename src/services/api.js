@@ -139,6 +139,12 @@ getMasterDataAdmin: () =>
   deleteLFCategory: (id) =>
     axios.delete(`${BASE_URL}/master/lf-categories/${id}`, { headers: authHeaders() }),
 
+ getComplaintSettings: () =>
+    axios.get(`${BASE_URL}/complaints/settings`, { headers: authHeaders() }),
+
+  updateComplaintSettings: (data) =>
+    axios.put(`${BASE_URL}/complaints/settings`, data, { headers: authHeaders() }),
+
   iwillHandle: (complaintId) =>
     axios.post(`${BASE_URL}/admin/iwillhandle`, { complaintId }, { headers: authHeaders() }),
 
