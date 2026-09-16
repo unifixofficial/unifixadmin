@@ -156,7 +156,7 @@ export default function StaffUsersSection({ items, activeTab, onTabChange, stats
           <div style={modalStyle} onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 20px', borderBottom: `1px solid ${tokens.border}`, flexShrink: 0 }}>
               <div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: tokens.text }}>ID Card — {idCardUser.fullName}</div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: tokens.text }}>ID Card -{idCardUser.fullName}</div>
                 <div style={{ fontSize: 12, color: tokens.textMuted, marginTop: 2, display: 'flex', alignItems: 'center', gap: 5 }}>
                   {idCardUser.role === 'student' ? <GraduationCap size={12} /> : <BookUser size={12} />}
                   {cap(idCardUser.role)}

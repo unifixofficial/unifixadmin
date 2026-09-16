@@ -228,7 +228,7 @@ export default function LostFoundSection({ items, allItems, lostReports, activeT
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: tokens.textSecondary, marginBottom: 3 }}>
                     <MapPin size={12} color={tokens.textMuted} />
-                    Room {item.roomNumber}{item.roomLabel ? ` — ${item.roomLabel}` : ''}
+                    Room {item.roomNumber}{item.roomLabel ? ` -${item.roomLabel}` : ''}
                   </div>
                   {item.collectLocation && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: tokens.success, fontWeight: 500, marginBottom: 3 }}>
@@ -399,7 +399,7 @@ export default function LostFoundSection({ items, allItems, lostReports, activeT
                 )}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, color: tokens.textSecondary }}>
                   <MapPin size={13} color={tokens.textMuted} />
-                  <span style={{ fontWeight: 600 }}>Found at:</span> Room {focusedFoundItem.roomNumber}{focusedFoundItem.roomLabel ? ` — ${focusedFoundItem.roomLabel}` : ''}
+                  <span style={{ fontWeight: 600 }}>Found at:</span> Room {focusedFoundItem.roomNumber}{focusedFoundItem.roomLabel ? ` -${focusedFoundItem.roomLabel}` : ''}
                 </div>
                 {focusedFoundItem.collectLocation && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, color: tokens.success, fontWeight: 500 }}>

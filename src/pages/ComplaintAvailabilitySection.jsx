@@ -101,7 +101,7 @@ export default function ComplaintAvailabilitySection() {
     <div>
       <SectionHeader
         title="Complaint Availability"
-        subtitle="Control when students can submit complaints. All changes apply immediately — no app update required."
+        subtitle="Control when students can submit complaints. All changes apply immediately -no app update required."
       />
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 640 }}>

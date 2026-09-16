@@ -270,7 +270,7 @@ function CategoryTab({ data, onRefresh }) {
           </Field>
           <Field label="Staff Designation">
             <MSelect value={form.designation} onChange={e => setForm(f => ({ ...f, designation: e.target.value }))}>
-              {DESIGNATION_OPTIONS.map(d => <option key={d} value={d}>{d || '— None —'}</option>)}
+              {DESIGNATION_OPTIONS.map(d => <option key={d} value={d}>{d || '-None —'}</option>)}
             </MSelect>
           </Field>
           <Field label="Display Order"><MInput type="number" value={form.displayOrder} onChange={e => setForm(f => ({ ...f, displayOrder: parseInt(e.target.value) || 0 }))} /></Field>
@@ -511,7 +511,7 @@ function BuildingsTab({ data, onRefresh }) {
       )}
 
       {remarkModal && (
-        <MModal title={`Room ${remarkModal.roomNumber} — Notice`} onClose={() => { setRemarkModal(null); setRemarkText('') }}>
+        <MModal title={`Room ${remarkModal.roomNumber} -Notice`} onClose={() => { setRemarkModal(null); setRemarkText('') }}>
           <p style={{ fontSize: 12, color: tokens.textMuted }}>This notice will be pushed to all users via FCM immediately.</p>
           <Field label="Notice / Remark"><MTextarea value={remarkText} onChange={e => setRemarkText(e.target.value)} placeholder="e.g. AC not working, Room under maintenance..." /></Field>
           <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end', marginTop: 4 }}>
@@ -624,7 +624,7 @@ export default function MasterDataSection({ data, loading, onRefresh }) {
 
   return (
     <div>
-      <SectionHeader title="Master Data Management" subtitle="Manage all configurable business data — changes reflect instantly across the app" />
+      <SectionHeader title="Master Data Management" subtitle="Manage all configurable business data -changes reflect instantly across the app" />
 
       <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
         {tabs.map(tab => (
