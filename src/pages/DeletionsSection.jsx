@@ -17,6 +17,7 @@ export default function DeletionsSection({ data, loading, onRefresh }) {
   const processedStaff = staffRequests.filter(r => r.status !== 'pending')
 
   const handleApprove = async (requestId) => {
+    if (!window.confirm('Permanently delete this staff account? This cannot be undone.')) return
     setActionLoading(requestId)
     try { await adminAPI.approveDeletion(requestId); onRefresh() }
     catch {} finally { setActionLoading(null) }

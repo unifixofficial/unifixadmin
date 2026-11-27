@@ -16,6 +16,7 @@ export default function IdCardsSection({ requests, loading, onRefresh }) {
   const processedRequests = requests.filter(r => r.status !== 'pending')
 
   const handleApprove = async (requestId) => {
+    if (!window.confirm('Approve this ID card request?')) return
     setActionLoading(requestId)
     try { await adminAPI.approveIdCard(requestId); onRefresh() }
     catch {} finally { setActionLoading(null) }

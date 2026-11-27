@@ -39,6 +39,7 @@ export default function StaffDetail() {
   }, [uid, navigate])
 
   const handleApprove = async () => {
+    if (!window.confirm('Approve this staff member?')) return
     setActionLoading(true)
     setError('')
     try {

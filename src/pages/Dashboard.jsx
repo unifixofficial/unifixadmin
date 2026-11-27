@@ -124,8 +124,8 @@ export default function Dashboard() {
   const fetchLostFound = useCallback(async () => {
     try {
       const [itemsRes, reportsRes] = await Promise.all([
-        adminAPI.getLostFoundItems ? adminAPI.getLostFoundItems() : Promise.resolve({ data: { items: [] } }),
-        adminAPI.getLostReports ? adminAPI.getLostReports() : Promise.resolve({ data: { reports: [] } }),
+        adminAPI.getAllLostFound(),
+        adminAPI.getAllLostReports(),
       ])
       setLostFoundItems(itemsRes.data.items ?? [])
       setLostReports(reportsRes.data.reports ?? [])
@@ -162,7 +162,10 @@ export default function Dashboard() {
   }, [section, fetchIdCardRequests, fetchDeletionRequests, fetchSecurityIssues, fetchMasterData, fetchLostFound])
 
   const logout = useCallback(() => {
-    localStorage.removeItem('unifix_admin_token')
+    try {
+      localStorage.removeItem('unifix_admin_token')
+      sessionStorage.clear()
+    } catch {}
     navigate('/login')
   }, [navigate])
 
